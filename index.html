@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>महा क्विज़ प्रतियोगिता</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="quiz-container" id="quiz">
+        <!-- 1. नाम इनपुट स्क्रीन -->
+        <div id="welcome-screen">
+            <h2>महा क्विज़ प्रतियोगिता में आपका स्वागत है!</h2>
+            <p style="color: #666; font-size: 16px;">कृपया अपना नाम दर्ज करें:</p>
+            <input type="text" id="username-input" placeholder="यहाँ अपना नाम लिखें..." autocomplete="off">
+            <button class="start-game-btn" onclick="startQuizGame()">क्विज़ शुरू करें</button>
+        </div>
+
+        <!-- 2. मुख्य क्विज़ स्क्रीन -->
+        <div id="quiz-screen" class="hide">
+            <div class="quiz-header">
+                <span id="question-number">सवाल: 1/5</span>
+                <span id="timer-text">समय: <strong id="timer">10</strong>s</span>
+            </div>
+            <h2 id="question">सवाल यहाँ दिखाई देगा</h2>
+            <div class="options" id="options-container">
+                <button class="option-btn" onclick="checkAnswer(0, this)"></button>
+                <button class="option-btn" onclick="checkAnswer(1, this)"></button>
+                <button class="option-btn" onclick="checkAnswer(2, this)"></button>
+                <button class="option-btn" onclick="checkAnswer(3, this)"></button>
+            </div>
+            <button id="next-btn" class="next-btn hide" onclick="nextQuestion()">अगला सवाल</button>
+        </div>
+
+        <!-- 3. रिज़ल्ट स्क्रीन -->
+        <div id="result-screen" class="hide">
+            <h2 id="congrats-text">बधाई हो!</h2>
+            <p id="score-text"></p>
+            <button class="restart-btn" onclick="restartQuiz()">फिर से खेलें</button>
+        </div>
+    </div>
+
+    <script>
+        // 5 महत्वपूर्ण सवाल (Questions List)
+        const quizData = [
+            {
+                question: "भारत का राष्ट्रीय पशु कौन सा है?",
+                options: ["शेर", "बाघ", "चीता", "हाथी"],
+                correct: 1
+            },
+            {
+                question: "विश्व का सबसे ऊँचा पर्वत कौन सा है?",
+                options: ["के२", "कंचनजंगा", "माउंट एवरेस्ट", "लहोत्से"],
+                correct: 2
+            },
+            {
+                question: "पानी का रासायनिक सूत्र (Chemical Formula) क्या है?",
+                options: ["CO2", "H2O", "O2", "NaCl"],
+                correct: 1
+            },
+            {
+                question: "भारत की खोज किसने की थी?",
+                options: ["कोलंबस", "वास्कोडिगामा", "महात्मा गांधी", "अकबर"],
+                correct: 1
+            },
+            {
+                question: "मानव शरीर में कुल कितनी हड्डियाँ होती हैं?",
+                options: ["206", "306", "106", "210"],
+                correct: 0
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timeLeft = 10;
+        let timerInterval;
+        let userName = "";
+
+        function startQuizGame() {
+            const input = document.getElementById("username-input").value.trim();
+            if (input === "") {
+                alert("कृपया पहले अपना नाम लिखें!");
+                return;
+            }
+            userName = input;
+            document.getElementById("welcome-screen").classList.add("hide");
+            document.getElementById("quiz-screen").classList.remove("hide");
+            loadQuiz();
+        }
+
+        function startTimer() {
+            timeLeft = 10;
+            document.getElementById("timer").innerText = timeLeft;
+            clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById("timer").innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    autoTimeOut();
+                }
+            }, 1000);
+        }
+
+        function loadQuiz() {
+            startTimer();
+            document.getElementById("next-btn").classList.add("hide");
+            
+            const currentQuiz = quizData[currentQuestionIndex];
+            document.getElementById("question-number").innerText = `सवाल: ${currentQuestionIndex + 1}/${quizData.length}`;
+            document.getElementById("question").innerText = currentQuiz.question;
+            
+            const optionButtons = document.querySelectorAll(".option-btn");
+            optionButtons.forEach((button, index) => {
+                button.innerText = currentQuiz.options[index];
+                button.className = "option-btn";
+                button.disabled = false;
+            });
+        }
+
+        function checkAnswer(selectedIndex, clickedButton) {
+            clearInterval(timerInterval);
+            const correctIndex = quizData[currentQuestionIndex].correct;
+            const optionButtons = document.querySelectorAll(".option-btn");
+
+            optionButtons.forEach(button => button.disabled = true);
+
+            if (selectedIndex === correctIndex) {
+                clickedButton.classList.add("correct");
+                score++;
+            } else {
+                clickedButton.classList.add("wrong");
+                optionButtons[correctIndex].classList.add("correct");
+            }
+
+            document.getElementById("next-btn").classList.remove("hide");
+        }
+
+        function autoTimeOut() {
+            const correctIndex = quizData[currentQuestionIndex].correct;
+            const optionButtons = document.querySelectorAll(".option-btn");
+            optionButtons.forEach(button => button.disabled = true);
+            optionButtons[correctIndex].classList.add("correct");
+            document.getElementById("next-btn").classList.remove("hide");
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuiz();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById("quiz-screen").classList.add("hide");
+            document.getElementById("result-screen").classList.remove("hide");
+            document.getElementById("congrats-text").innerText = `खेल समाप्त, ${userName}!`;
+            document.getElementById("score-text").innerText = `आपका स्कोर: ${score} / ${quizData.length}`;
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            document.getElementById("welcome-screen").classList.remove("hide");
+            document.getElementById("result-screen").classList.add("hide");
+            document.getElementById("username-input").value = "";
+        }
+    </script>
+</body>
+</html>
